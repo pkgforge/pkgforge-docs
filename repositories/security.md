@@ -36,6 +36,6 @@ Packages that cannot be pinned from an upstream release are built in [pkgforge/b
 ## Reporting
 
 - **Soar**: open a [security advisory](https://github.com/pkgforge/soar/security/advisories/new)
-- **Packages**: see [SECURITY.md](https://github.com/pkgforge/soarpkgs/blob/main/SECURITY.md), or reach us privately on [Discord](https://discord.gg/djJUs48Zbu) if public disclosure would make things worse
+- **Packages**: open a [private security advisory](https://github.com/pkgforge/soarpkgs/security/advisories/new) on soarpkgs, or a public issue if disclosure would not make things worse. See [SECURITY.md](https://github.com/pkgforge/soarpkgs/blob/main/SECURITY.md).
 
 High and critical issues are addressed within 24 hours of being reported.
