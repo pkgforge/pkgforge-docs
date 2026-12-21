@@ -1,0 +1,41 @@
+# Pages that moved within this site
+/sbuild                         /packaging/                       301
+/sbuild/                        /packaging/                       301
+/sbuild/specification           /packaging/recipe                 301
+/sbuild/instructions            /packaging/recipe                 301
+/sbuild/examples                /packaging/examples               301
+/sbuild/linting                 /packaging/tooling                301
+/formats/dynamic                /formats/static                   301
+/formats/appbundle              /formats/                         301
+
+# Paths from the old GitBook site at docs.pkgforge.dev
+/orgs/pkgforge-core/about                         /about                          301
+/orgs/pkgforge-core/history                       /about                          301
+/orgs/readme/people                               /about                          301
+/orgs/pkgforge-dev                                /about                          301
+/orgs/pkgforge-dev/                               /about                          301
+/orgs/pkgforge-dev/projects/anylinux-appimages    /formats/appimage               301
+/soar/readme                                      https://soar.qaidvoid.dev       301
+/soar/readme/                                     https://soar.qaidvoid.dev       301
+/soar/readme/packages                             /formats/                       301
+/soar/readme/security                             /repositories/security          301
+/formats/binaries                                 /formats/static                 301
+/formats/binaries/                                /formats/static                 301
+/formats/binaries/static                          /formats/static                 301
+/formats/packages                                 /formats/                       301
+/formats/packages/                                /formats/                       301
+/formats/packages/errors-and-quirks               /troubleshooting/               301
+/formats/packages/errors-and-quirks/              /troubleshooting/               301
+/formats/packages/errors-and-quirks/:page         /troubleshooting/:page          301
+/formats/packages/appbundle                       /formats/                       301
+/formats/packages/:format                         /formats/:format                301
+/packaging/version-file                           /packaging/pin                  301
+/repositories/soarpkgs/metadata                   /repositories/metadata          301
+/repositories/soarpkgs/contribution               /contributing/creating-packages 301
+/repositories/soarpkgs/package-request            /contributing/package-request   301
+/repositories/soarpkgs/security                   /repositories/security          301
+/repositories/soarpkgs/faq                        /repositories/soarpkgs          301
+/repositories/soarpkgs/                           /repositories/soarpkgs          301
+/repositories/external                            /repositories/custom-repos      301
+/repositories/external/                           /repositories/custom-repos      301
+/contact/chat                                     /about                          301

@@ -1,67 +1,34 @@
 # RunImage
 
-[RunImage](https://github.com/VHSgunzo/runimage) is a portable single-file Linux container format, created by [@VHSgunzo](https://github.com/VHSgunzo). Packages are built on top of a [base RunImage](https://github.com/pkgforge-dev/runimage-base).
+- **Author**: [@VHSgunzo](https://github.com/VHSgunzo)
+- **Project**: [github.com/VHSgunzo/runimage](https://github.com/VHSgunzo/runimage)
+- **Base**: an [Arch Linux rootfs](https://github.com/VHSgunzo/runimage-rootfs), with packages installed into it and the result repackaged
 
-**`pkg_type`: `runimage`**
+A RunImage is a single-file Linux container. It runs in unprivileged user namespaces, mounts a DwarFS or SquashFS payload through the [uruntime](https://github.com/VHSgunzo/uruntime), and does its containment with a statically compiled [bubblewrap](https://github.com/containers/bubblewrap). The binaries inside are static and wired up with [sharun](https://github.com/VHSgunzo/sharun), so nothing is taken from the host.
 
-## Features
+**In soarpkgs**: not published. Soar installs RunImages from a [custom repository](/repositories/custom-repos), a URL or a local file.
 
-- Built-in sandboxing ([usage docs](https://github.com/VHSgunzo/runimage#usage))
-- Self-contained runtime with full rootfs
-- No host dependencies
-- Can run without FUSE
+## Host requirements
 
-## Prerequisites
+- [User namespaces](/troubleshooting/namespaces): the real requirement, since the container is unprivileged. Kernel 5.0 or newer is recommended.
+- [FUSE](/troubleshooting/fuse): preferred but not required. Without it the image runs unpacked:
 
-- [FUSE](/troubleshooting/fuse) — required for mounting (can be bypassed, see below)
-- [Fonts](/troubleshooting/fonts) — for rendering non-Latin characters and emojis
-- [User Namespaces](/troubleshooting/namespaces) — required for sandboxing
+  ```bash
+  ./app.runimage --runtime-extract-and-run
+  RUNTIME_EXTRACT_AND_RUN=1 ./app.runimage
+  ```
 
-## Running Without FUSE
+- [Fonts](/troubleshooting/fonts), to render non-Latin characters, symbols and emoji
 
-```bash
-# Per-invocation
-./app.runimage --runtime-extract-and-run
+## Sandboxing
 
-# Via environment variable
-export RUNTIME_EXTRACT_AND_RUN=1
-./app.runimage
-```
+RunImages sandbox through bubblewrap, tuned with `RIM_UNSHARE_*` environment variables for the home directory, host processes and so on. See [usage](https://github.com/VHSgunzo/runimage#usage) for the full set.
 
 ## Quirks
 
 ::: danger
-- **Never** run `strip`, `objcopy`, or any binary rewriting tool on RunImages. They will destroy the embedded `squashfs|dwarfs` archive, leaving only the runtime stub.
-- A `.runimage` file is **not** a real ELF binary.
+Never run `strip`, `objcopy` or any other binary rewriting tool on a RunImage. It is not a plain ELF binary, and rewriting it drops the payload, leaving only the runtime.
 :::
 
-## Example SBUILD
-
-```yaml
-#!/SBUILD
-_disabled: false
-
-pkg: "mytool"
-pkg_id: "github.com.user.mytool"
-pkg_type: "runimage"
-ghcr_pkg: "user/mytool"
-description: "My CLI tool"
-provides:
-  - "mytool"
-src_url:
-  - "https://github.com/user/mytool"
-x_exec:
-  host:
-    - "aarch64-linux"
-    - "x86_64-linux"
-  shell: "bash"
-  pkgver: |
-    curl -qfsSL "https://api.github.com/repos/user/mytool/releases/latest" | jq -r '.tag_name'
-  run: |
-    soar dl "https://github.com/user/mytool" --match "runimage" -o "./${PKG}" --yes
-```
-
-## See Also
-
-- [RunImage GitHub](https://github.com/VHSgunzo/runimage)
-- [RunImage Base](https://github.com/pkgforge-dev/runimage-base)
+- A RunImage carries a distribution rather than an application, so it is considerably larger than the equivalent AppImage or static binary.
+- [pkgforge-dev/runimage-base](https://github.com/pkgforge-dev/runimage-base), which built the base images we used, is archived. Upstream's own rootfs is the live one.

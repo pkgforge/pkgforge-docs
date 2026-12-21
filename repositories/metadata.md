@@ -1,89 +1,105 @@
 # Metadata
 
-soarpkgs generates metadata for all prebuilt packages — a single metadata file per architecture.
+soarpkgs publishes one index per architecture, generated from the tree by `soar recipe index` and converted to SQLite by `soar json2db`. Generation reads the tree and nothing else. No network, no build state, so the same tree always produces the same index, which is what makes the published file auditable.
 
 ## URLs
 
-Metadata is available in JSON and SQLite formats:
+Everything is published on the [latest release](https://github.com/pkgforge/soarpkgs/releases/latest):
 
 ```
-https://github.com/pkgforge/soarpkgs/releases/latest/download/metadata-${ARCH}-linux.json.zstd
+https://github.com/pkgforge/soarpkgs/releases/latest/download/metadata-${ARCH}.sdb.zstd
+https://github.com/pkgforge/soarpkgs/releases/latest/download/metadata-${ARCH}.json
 ```
 
-Also available as `.json`, `.sdb`, or `.sdb.zstd`.
+- `${ARCH}` is `x86_64-linux`, `aarch64-linux` or `riscv64-linux`
+- Available as `.json` and `.sdb` (SQLite), each also as `.zstd`
+- Every file has a `.sig` beside it, a minisign signature over that exact file
+- Published twice a week, on Mondays and Thursdays
 
-`${ARCH}` is one of: `aarch64`, `x86_64`
+Soar uses `.sdb.zstd`, since it reads that directly. The JSON is there for anything else that wants to consume the index.
+
+## Shape
+
+```json
+{
+  "format": 1,
+  "packages": [ ... ]
+}
+```
+
+`format` is the index format version, so a client can tell an index it cannot read from one that merely lacks a field. Soar understands format `1` and refuses anything higher rather than guessing.
 
 ## Fields
 
+One entry is a single package at a single version. A package with several pins contributes one entry each, newest first.
+
 ```json5
-// @string → single value, @array → multiple values
+{
+  // Identity
+  "pkg_name":    "ripgrep",
+  "pkg_type":    "static",      // static, appimage or onelf, measured from the download
+  "description": "string",
+  "version":     "16.0.0",
+  "date":        "2026-11-22T22:59:48Z",   // when upstream published the release
 
-// Package identification
-disabled: "false",            // If true, package is broken
-host: "@string",              // Build target (arch-os)
-pkg: "@string",               // Package name
-pkg_family: "@string",        // Package family
-pkg_id: "@string",            // Unique package ID
-pkg_name: "@string",          // Install name (fallback to pkg)
-pkg_type: "@string",          // Package type
-pkg_webpage: "@string",       // Web index page
+  // The artifact
+  "download_url": "https://github.com/...",
+  "size":         2230229,      // bytes
+  "bsum":         "string",     // BLAKE3, what soar verifies against
+  "shasum":       "string",     // SHA-256, as the forge reports it
 
-// App metadata
-app_id: "@string",            // AppStream application ID
-appstream: "@string",         // Appstream XML URL
-category: "@array",           // FreeDesktop categories
-description: "@string",       // Package description
-desktop: "@string",           // Desktop file URL
-homepage: "@array",           // Project homepage URLs
-icon: "@string",              // Icon file URL
-license: "@array",            // License info
-maintainer: "@array",         // SBUILD maintainer
-note: "@array",               // Additional notes
-provides: "@array",           // Provided binaries
-repology: "@array",           // Repology mapping
-screenshots: "@array",        // Screenshot URLs
-src_url: "@array",            // Source URLs
-tag: "@array",                // Tags
+  // Metadata
+  "src_url":    ["https://github.com/BurntSushi/ripgrep"],
+  "homepage":   ["string"],
+  "license":    ["MIT OR Unlicense"],   // one SPDX expression
+  "maintainer": ["QaidVoid (contact@qaidvoid.dev)"],
+  "category":   ["ConsoleOnly", "Utility"],
+  "repology":   ["ripgrep"],
+  "note":       ["string"],     // what the host must provide
 
-// Version info
-version: "@string",           // Package version (HEAD- = built from source)
-version_upstream: "@string",  // Upstream version
-
-// Build info
-bsum: "@string",              // BLAKE3 checksum
-build_date: "@string",        // Build date (YYYY-MM-DDTHH:MM:SS)
-build_gha: "@string",         // GitHub Actions run URL
-build_id: "@string",          // Build ID
-build_log: "@string",         // Build log URL
-build_script: "@string",      // SBUILD script URL
-
-// GHCR info
-download_url: "@string",      // Direct download URL
-ghcr_blob: "@array",          // GHCR blob digests
-ghcr_files: "@array",         // Artifacts in package
-ghcr_pkg: "@string",          // GHCR package name + tag
-ghcr_size: "@string",         // Total size (human readable)
-ghcr_size_raw: "@string",     // Total size (bytes)
-ghcr_url: "@string",          // Registry URL
-shasum: "@string",            // SHA256 checksum
-size: "@string",              // Package size (human readable)
-size_raw: "@string",          // Package size (bytes)
-snapshots: "@array"           // Version tags
+  // What gets installed
+  "files": [                    // absent means the artifact itself is the package
+    { "source": "ripgrep-16.0.0-x86_64-unknown-linux-musl/rg", "to": "bin/rg" },
+    { "source": "7zz", "to": "bin/7zz", "alias": ["bin/7z", "bin/7za"] }
+  ],
+  "extra": [                    // side files the artifact does not carry
+    { "url": "string", "to": "LICENSE", "blake3": "string", "sha256": "string" }
+  ]
+}
 ```
 
-## JQ Examples
+Empty lists and absent values are left out rather than written as nulls, so a field you do not see is a field the package does not set.
+
+`files` entries take their meaning from where they land: `bin/` is a command, `share/man/` a manual page. An empty `source` is the artifact itself. `alias` holds links to the file, relative to the package directory.
+
+## Reading it
 
 ```bash
-# List all packages
-curl -qfsSL "https://github.com/pkgforge/soarpkgs/releases/latest/download/metadata-$(uname -m)-linux.json" \
-  | jq -r '.[] | .pkg'
+BASE="https://github.com/pkgforge/soarpkgs/releases/latest/download"
+ARCH="$(uname -m)-linux"
 
-# Search for a package
-curl -qfsSL "https://github.com/pkgforge/soarpkgs/releases/latest/download/metadata-$(uname -m)-linux.json" \
-  | jq -r '.[] | select(.pkg | test("qbittorrent"; "i"))'
+# every package name
+curl -qfsSL "${BASE}/metadata-${ARCH}.json" | jq -r '.packages[].pkg_name' | sort -u
+
+# one package, in full
+curl -qfsSL "${BASE}/metadata-${ARCH}.json" | jq '.packages[] | select(.pkg_name == "ripgrep")'
+
+# search by name or description
+curl -qfsSL "${BASE}/metadata-${ARCH}.json" \
+  | jq '.packages[] | select((.pkg_name + " " + .description) | test("torrent"; "i"))'
 ```
 
-## Security
+## Verifying
 
-Metadata is generated in [pkgforge/soarpkgs](https://github.com/pkgforge/soarpkgs). Verify provenance via [GitHub Attestations](https://github.com/pkgforge/soarpkgs/attestations).
+```bash
+BASE="https://github.com/pkgforge/soarpkgs/releases/latest/download"
+ARCH="x86_64-linux"
+
+curl -qfsSLO "${BASE}/metadata-${ARCH}.json"
+curl -qfsSLO "${BASE}/metadata-${ARCH}.json.sig"
+curl -qfsSLO "https://raw.githubusercontent.com/pkgforge/soarpkgs/main/keys/minisign.pub"
+
+minisign -V -p minisign.pub -m "metadata-${ARCH}.json"
+```
+
+Soar does this for you, with the public key built in.

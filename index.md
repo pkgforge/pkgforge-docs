@@ -2,44 +2,33 @@
 layout: home
 
 hero:
-  name: PkgForge
-  text: Portable Packages for Linux
-  tagline: An ecosystem of tools and infrastructure for distributing and installing self-contained packages on any Linux distribution
+  name: pkgforge
+  text: Portable packages for Linux
+  tagline: A package manager, a package repository, and the tools for making software that runs on any Linux distribution, without root and without touching the host
   image:
-    src: /logo.png
-    alt: PkgForge
+    src: /mark.svg
+    alt: The pkgforge anvil
   actions:
     - theme: brand
       text: Browse Packages
-      link: https://pkgs.pkgforge.qaidvoid.dev
+      link: https://soarpkgs.qaidvoid.dev
     - theme: alt
       text: Soar Docs
       link: https://soar.qaidvoid.dev
     - theme: alt
-      text: Create a Package
+      text: Add a Package
       link: /contributing/creating-packages
 
 features:
-  - title: AnyLinux AppImages
-    details: 300+ AppImages that truly work on any Linux system — including musl-libc, non-FHS, and older distros. Zero host dependencies required.
-  - title: Multiple Formats
-    details: AppImage, AppBundle, FlatImage, RunImage, NixAppImage, Archive, and static binaries — all self-contained.
-  - title: Simple Build System
-    details: Declarative YAML-based SBUILD recipes make packaging applications straightforward.
-  - title: Verified & Transparent
-    details: All packages are built in CI with public logs, checksums, attestations, and minisign signatures.
+  - title: Runs Anywhere
+    details: Packages must run on glibc, musl and non-FHS distributions alike, with nothing installed on the host first.
+  - title: Nothing Executes
+    details: A package is a typed stav recipe and a pin. Nothing in the tree runs, so a package is a URL, a hash and a list of paths you can read in a diff.
+  - title: Verifiable by Anyone
+    details: The index is signed with minisign and every download is checked against a BLAKE3 hash. Download the pinned URL, hash it, compare.
+  - title: Static First
+    details: A static binary whenever the program can be one, a onelf when it cannot, and an AppImage only when neither exists.
 ---
-
-## AnyLinux AppImages
-
-Most AppImages from PkgForge are [AnyLinux AppImages](https://github.com/pkgforge-dev/Anylinux-AppImages) — they bundle **all** dependencies and don't rely on host libraries. Unlike traditional AppImages:
-
-- Work on **any glibc or musl-based distro** (Alpine, Void musl, NixOS, Guix, etc.)
-- **No FUSE required** — the [sharun](https://github.com/VHSgunzo/sharun) runtime falls back automatically (FUSE → namespaces → extract-and-run)
-- Only need `/bin/sh` and a writable `/tmp`
-- Smaller sizes via [DwarFS](https://github.com/mhx/dwarfs) compression
-
-300+ applications available and growing. See the [AppImage format page](/formats/appimage) for details.
 
 ## Quick Start
 
@@ -52,45 +41,39 @@ curl -fsSL "https://soar.qaidvoid.dev/install.sh" | sh
 Then install packages:
 
 ```bash
-soar install firefox       # Install a package
-soar search ripgrep        # Search for packages
-soar update                # Update all packages
-soar remove firefox        # Remove a package
+soar sync                # fetch repository metadata
+soar search ripgrep      # find a package
+soar install ripgrep     # install it
+soar update              # update everything
+soar remove ripgrep      # remove it
 ```
 
-## Create Your Own Package
+[soarpkgs](/repositories/soarpkgs), the official repository, is built in. A fresh Soar needs nothing added to it.
 
-Write an SBUILD recipe to package any application:
+## How Packages Are Made
 
-```yaml
-#!/SBUILD
-_disabled: false
+Every package in [soarpkgs](https://github.com/pkgforge/soarpkgs) is a short [stav](https://github.com/laft-linux/stav) recipe that says where upstream publishes its release, and a pin that records what that release resolved to:
 
-pkg: "fzf"
-pkg_id: "junegunn.fzf"
-pkg_type: "static"
-ghcr_pkg: "junegunn/fzf"
-description: "A command-line fuzzy finder"
-homepage:
-  - "https://github.com/junegunn/fzf"
-license:
-  - "MIT"
-provides:
-  - "fzf"
-src_url:
-  - "https://github.com/junegunn/fzf"
-x_exec:
-  host:
-    - "aarch64-linux"
-    - "x86_64-linux"
-  shell: "sh"
-  pkgver: |
-    VERSION=$(curl -qfsSL "https://api.github.com/repos/junegunn/fzf/releases/latest" | jq -r '.tag_name')
-    echo "${VERSION#v}"
-  run: |
-    soar dl "github:junegunn/fzf@v${PKGVER}" --glob "*linux_${ARCH_ALT}.tar.gz" -o "./fzf.tar.gz" --yes
-    tar -xf "fzf.tar.gz" -C "$SBUILD_TMPDIR/"
-    mv "$SBUILD_TMPDIR/fzf" "$SBUILD_OUTDIR/$PKG"
+```stav
+name        = "ripgrep"
+description = "A search tool that combines the usability of ag with the raw speed of grep"
+homepage    = ["https://github.com/BurntSushi/ripgrep"]
+license     = "MIT OR Unlicense"
+maintainer  = [qaidvoid]
+category    = [ConsoleOnly, Utility]
+
+update github { repo = "BurntSushi/ripgrep" }
+
+let arches: List<Arch> = [x86_64, aarch64]
+
+for a in arches {
+  artifact "#{a}" {
+    arch    = a
+    asset   = "ripgrep-#{self.version}-#{a}-unknown-linux-musl.tar.gz"
+    root    = "ripgrep-#{self.version}-#{a}-unknown-linux-musl"
+    install = { rg = "bin/rg", "doc/rg.1" = "share/man/man1/rg.1" }
+  }
+}
 ```
 
-See [Creating Packages](/contributing/creating-packages) for the full guide, or read the [SBUILD Specification](/sbuild/specification).
+`soar recipe resolve` downloads the release and writes its URL, BLAKE3 and SHA-256 into a pin next to the recipe. Both files are reviewed in the pull request. See [Packaging](/packaging/) for the format, or [Creating Packages](/contributing/creating-packages) to add one.

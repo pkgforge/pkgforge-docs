@@ -1,6 +1,6 @@
 # User Namespaces
 
-User namespaces isolate user and group IDs between processes. They allow packages to run sandboxed without root privileges. Many portable packages (AppImage, FlatImage, RunImage) require user namespaces for sandboxing and security.
+User namespaces isolate user and group IDs between processes, which lets a package mount or sandbox itself without root. FlatImages, RunImages and NixAppImages require them. AnyLinux AppImages and onelfs use them as a fallback when FUSE is missing, and Chromium and Electron applications use them for their own sandbox. Static binaries do not need them.
 
 ## Checking Support
 
@@ -19,16 +19,7 @@ unshare --user echo "User namespaces supported"
 
 **Cause**: `/proc/self/ns/user` doesn't exist or kernel lacks support.
 
-**Solutions**:
-
-1. Install SUID Bubblewrap (for RunImage):
-```bash
-wget "https://bin.pkgforge.dev/$(uname -m)/bwrap" -O "/tmp/bwrap"
-sudo cp -f "/tmp/bwrap" "/usr/bin/bwrap"
-sudo chmod u+s "/usr/bin/bwrap"
-```
-
-2. Install a kernel with user namespace support (e.g., XanMod kernel)
+Use a kernel built with user namespace support (`CONFIG_USER_NS=y`), which every mainstream distribution kernel is. Some hardened kernels disable it.
 
 ### "You must Enable unprivileged_userns_clone"
 
@@ -86,6 +77,6 @@ unshare --user echo "User namespaces supported"
 
 ## See Also
 
-- [FUSE](/troubleshooting/fuse) — filesystem requirements
+- [FUSE](/troubleshooting/fuse)
 - [Baeldung Guide](https://www.baeldung.com/linux/kernel-enable-user-namespaces)
 - [man user_namespaces(7)](https://man7.org/linux/man-pages/man7/user_namespaces.7.html)

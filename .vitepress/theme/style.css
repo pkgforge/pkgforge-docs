@@ -1,30 +1,205 @@
+/*
+ * Identity taken from the pkgforge logo family: forge orange #FF6A1A, the
+ * slate neutrals of the anvil and its tile, JetBrains Mono from the wordmark,
+ * and the isometric 3/4 camera the mark is drawn in.
+ */
+
 :root {
-  --vp-c-brand-1: #8b5cf6;
-  --vp-c-brand-2: #7c3aed;
-  --vp-c-brand-3: #6d28d9;
-  --vp-c-brand-soft: rgba(139, 92, 246, 0.14);
+  --pf-orange: #ff6a1a;
+  --pf-orange-light: #ffa066;
+  --pf-orange-dark: #b8460c;
+  --pf-tile: #242a33;
+  --pf-steel: #e4e8ed;
+  --pf-steel-2: #98a2af;
+  --pf-steel-3: #5e6875;
+  --pf-ink: #1a1e25;
+
+  --vp-font-family-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
+  --pf-font-display: 'JetBrains Mono Variable', ui-monospace, monospace;
+
+  /* Light mode uses darker oranges so text and white-on-orange stay readable. */
+  --vp-c-brand-1: #c2410c;
+  --vp-c-brand-2: #ea580c;
+  --vp-c-brand-3: var(--pf-orange);
+  --vp-c-brand-soft: rgba(255, 106, 26, 0.14);
 
   --vp-button-brand-border: transparent;
   --vp-button-brand-text: #fff;
-  --vp-button-brand-bg: var(--vp-c-brand-1);
+  --vp-button-brand-bg: #c2410c;
   --vp-button-brand-hover-border: transparent;
   --vp-button-brand-hover-text: #fff;
-  --vp-button-brand-hover-bg: var(--vp-c-brand-2);
+  --vp-button-brand-hover-bg: #9a3412;
   --vp-button-brand-active-border: transparent;
   --vp-button-brand-active-text: #fff;
-  --vp-button-brand-active-bg: var(--vp-c-brand-3);
+  --vp-button-brand-active-bg: #7c2d12;
 
-  --vp-home-hero-name-color: transparent;
-  --vp-home-hero-name-background: linear-gradient(135deg, #8b5cf6, #a78bfa);
-  --vp-home-hero-image-background-image: linear-gradient(135deg, rgba(139, 92, 246, 0.2), rgba(167, 139, 250, 0.2));
-  --vp-home-hero-image-filter: blur(44px);
+  --vp-nav-logo-height: 30px;
+
+  --vp-home-hero-name-color: var(--vp-c-brand-1);
+  --vp-home-hero-name-background: none;
+  --vp-home-hero-image-background-image: radial-gradient(circle, rgba(255, 106, 26, 0.35), transparent 65%);
+  --vp-home-hero-image-filter: blur(48px);
+
+  --pf-grid-line: rgba(26, 30, 37, 0.06);
 }
 
 .dark {
-  --vp-c-brand-1: #a78bfa;
-  --vp-c-brand-2: #8b5cf6;
-  --vp-c-brand-3: #7c3aed;
-  --vp-c-brand-soft: rgba(167, 139, 250, 0.14);
+  --vp-c-bg: #14181e;
+  --vp-c-bg-alt: #101318;
+  --vp-c-bg-elv: #1a1e25;
+  --vp-c-bg-soft: #1a1e25;
+  --vp-c-divider: #2c333d;
+  --vp-c-gutter: #0c0e12;
+  --vp-c-border: #3a424d;
+  --vp-c-text-1: var(--pf-steel);
+  --vp-c-text-2: var(--pf-steel-2);
+  --vp-c-text-3: #6f7987;
+  --vp-code-block-bg: #101318;
 
-  --vp-home-hero-name-background: linear-gradient(135deg, #a78bfa, #c4b5fd);
+  --vp-c-brand-1: #ff8a4c;
+  --vp-c-brand-2: var(--pf-orange);
+  --vp-c-brand-3: #e85d10;
+  --vp-c-brand-soft: rgba(255, 106, 26, 0.16);
+
+  --vp-button-brand-text: var(--pf-ink);
+  --vp-button-brand-bg: var(--pf-orange);
+  --vp-button-brand-hover-text: var(--pf-ink);
+  --vp-button-brand-hover-bg: #ff8a4c;
+  --vp-button-brand-active-text: var(--pf-ink);
+  --vp-button-brand-active-bg: #e85d10;
+
+  --vp-home-hero-name-color: var(--pf-orange);
+
+  --pf-grid-line: rgba(228, 232, 237, 0.045);
+}
+
+::selection {
+  background: rgba(255, 106, 26, 0.3);
+}
+
+/* Display type: the wordmark's font for headings and chrome. */
+.vp-doc h1,
+.vp-doc h2,
+.vp-doc h3,
+.VPHero .name,
+.VPHero .text,
+.VPFeature .title,
+.VPSidebarItem.level-0 > .item .text,
+.VPNavBarMenuLink,
+.VPNavBarMenuGroup .text,
+.VPButton {
+  font-family: var(--pf-font-display);
+  letter-spacing: -0.02em;
+}
+
+/* Hero: the anvil over an isometric grid, as drawn in the mark. */
+.VPHome {
+  position: relative;
+}
+
+.VPHome::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 760px;
+  pointer-events: none;
+  background-image:
+    repeating-linear-gradient(30deg, var(--pf-grid-line) 0 1px, transparent 1px 36px),
+    repeating-linear-gradient(150deg, var(--pf-grid-line) 0 1px, transparent 1px 36px);
+  mask-image: linear-gradient(to bottom, #000 40%, transparent);
+}
+
+.VPHero .name {
+  font-weight: 800;
+}
+
+.VPHero .text {
+  font-weight: 700;
+}
+
+.VPHero .tagline {
+  max-width: 560px;
+}
+
+.VPHero .image-src {
+  max-width: 300px;
+  max-height: 300px;
+}
+
+/* Feature cards: numbered, with an orange edge like the cube in the mark. */
+.VPFeatures .items {
+  counter-reset: pf-feature;
+}
+
+.VPHome .VPFeatures .VPFeature {
+  position: relative;
+  border: 1px solid var(--vp-c-divider);
+  border-top: 3px solid var(--vp-c-brand-3);
+  border-radius: 4px;
+  background: var(--vp-c-bg-soft);
+  transition: border-color 0.2s, transform 0.2s;
+}
+
+.VPHome .VPFeatures .VPFeature:hover {
+  border-color: var(--vp-c-brand-3);
+  transform: translateY(-2px);
+}
+
+.VPFeature .box::before {
+  counter-increment: pf-feature;
+  content: counter(pf-feature, decimal-leading-zero);
+  display: block;
+  margin-bottom: 12px;
+  font-family: var(--pf-font-display);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--vp-c-brand-1);
+}
+
+/* Square edges throughout, closer to the mark's flat isometric faces. */
+.VPButton,
+.vp-doc div[class*='language-'],
+.custom-block,
+.DocSearch-Button,
+.VPLocalSearchBox .shell {
+  border-radius: 4px !important;
+}
+
+/* Section headings carry a small cube, the shape at the waist of the anvil. */
+.vp-doc h2 {
+  border-top-color: var(--vp-c-divider);
+}
+
+.vp-doc h2::before {
+  content: '';
+  display: inline-block;
+  width: 0.62em;
+  height: 0.7em;
+  margin-right: 0.45em;
+  vertical-align: -0.02em;
+  background: linear-gradient(90deg, var(--pf-orange-dark) 50%, var(--pf-orange) 50%);
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+}
+
+.vp-doc h2 .header-anchor {
+  margin-left: -1.6em;
+}
+
+.vp-doc a {
+  text-underline-offset: 3px;
+}
+
+.vp-doc :not(pre) > code {
+  font-size: 0.86em;
+}
+
+.VPSidebarItem.level-0 > .item .text {
+  font-size: 13px;
+  text-transform: lowercase;
+}
+
+/* Show code exactly as typed: no `#{` or `://` ligatures. */
+code,
+pre {
+  font-variant-ligatures: none;
 }

@@ -1,78 +1,38 @@
 # Static Binaries
 
-Statically linked binaries with no runtime dependencies.
+A static package is one or more ELF executables with no `PT_INTERP`, so they need no libc on the host and run on any distribution of the right architecture. It is the format to prefer whenever a program can be built as one.
 
-**`pkg_type`: `static`**
+**In soarpkgs**: `static`, measured as `format = binary` and `abi = static` in the pin.
 
-## Features
+- No FUSE, namespaces or fonts needed
+- Works on glibc, musl and non-FHS distributions alike
+- Often arrives in an archive with its licence, manual pages and completions, which the recipe installs where they belong
 
-- Zero dependencies — works on any Linux system
-- Single executable file
-- No FUSE, namespaces, or fonts required
-- Maximum portability
+## Sources
 
-## Build Profile
+- **Upstream releases**, for nearly all of them. The [recipe](/packaging/recipe) names the asset and the pin records its hash. Nothing is built.
+- **[pkgforge/builds](/packaging/builds)**, for the rest. A package ends up there only when upstream ships glibc-linked binaries, serves only some architectures, or publishes no releases.
 
-Static binaries in PkgForge are built with:
+Dynamically linked binaries are not published. They are not portable across distributions, which is the property this project rests on, so a program that cannot be built statically is shipped as a [onelf](/formats/onelf) or [AppImage](/formats/appimage) instead.
 
-- [mimalloc](https://github.com/microsoft/mimalloc) allocator for musl builds (better performance than default musl allocator)
-- [LTO](https://gcc.gnu.org/wiki/LinkTimeOptimization) (Link-Time Optimization)
-- [PIE](https://en.wikipedia.org/wiki/Position-independent_code) (Position-Independent Executable)
+## Build profile
 
-About 90% of static packages are built from source. The rest are fetched from upstream releases.
+For the packages we build ourselves:
 
-## Naming Convention
+- musl, and statically linked. A dynamically linked result fails the build.
+- Source pinned by commit, toolchain pinned by image digest
+- [LTO](https://gcc.gnu.org/wiki/LinkTimeOptimization) and [PIE](https://en.wikipedia.org/wiki/Position-independent_code) where the project supports them
+- [mimalloc](https://github.com/microsoft/mimalloc) preferred over musl's own allocator, which is slow enough to notice. Not always: it has caused segfaults on some old hardware.
 
-| Suffix | Meaning |
-|---|---|
-| `*source*` | Built from source |
-| `*official*` | Built/fetched from official upstream |
-| `*stable*` | Fetched from upstream, not built from source |
+Every built binary is checked before it is published: it is an ELF for the architecture it claims, it has no `PT_INTERP`, and it starts.
 
-## Example SBUILD
+## Checking a binary
 
-```yaml
-#!/SBUILD
-_disabled: false
-
-pkg: "ripgrep"
-pkg_id: "burntsushi.ripgrep"
-pkg_type: "static"
-ghcr_pkg: "burntsushi/ripgrep"
-description: "A search tool that combines the usability of ag with the raw speed of grep"
-license:
-  - "MIT"
-  - "Unlicense"
-build_deps:
-  - "docker"
-note:
-  - "Built from source with static musl linking"
-  - "[PORTABLE] (Portable Static Binary)"
-provides:
-  - "rg"
-src_url:
-  - "https://github.com/BurntSushi/ripgrep"
-x_exec:
-  host:
-    - "x86_64-linux"
-    - "aarch64-linux"
-  container: "ghcr.io/pkgforge/devscripts/alpine-builder"
-  shell: "bash"
-  pkgver: |
-    curl -qfsSL "https://api.github.com/repos/BurntSushi/ripgrep/releases/latest" | jq -r '.tag_name'
-  run: |
-    set -e
-    cd "$(mktemp -d)"
-    source "$HOME/.cargo/env"
-    export RUST_TARGET="${ARCH}-unknown-linux-musl"
-    export RUSTFLAGS="-C target-feature=+crt-static -C link-self-contained=yes"
-    git clone --filter=blob:none --quiet "https://github.com/BurntSushi/ripgrep"
-    cd ripgrep && git checkout "$PKGVER"
-    cargo build --target="$RUST_TARGET" --profile=release-lto --features=pcre2
-    cp "target/$RUST_TARGET/release-lto/rg" "$SBUILD_OUTDIR/rg"
-    cp "LICENSE-MIT" "$SBUILD_OUTDIR/"
+```sh
+file ./tool    # "statically linked" or "static-pie linked"
+ldd ./tool     # "not a dynamic executable"
 ```
 
 ::: info
-If the binary is a desktop application that needs desktop integration, it should use a [package format](/formats/) instead (AppImage, FlatImage, etc.).
+A program that needs desktop integration, meaning a `.desktop` entry and an icon, is better shipped as an [AppImage](/formats/appimage) or [onelf](/formats/onelf).
 :::

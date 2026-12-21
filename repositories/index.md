@@ -1,51 +1,43 @@
 # Repositories
 
-PkgForge uses a centralized repository system built around [soarpkgs](https://github.com/pkgforge/soarpkgs), with automated building, publishing, and metadata generation.
+Soar installs packages. It does not build or host them. A repository publishes a metadata index, and Soar reads that index to search, install and update. [soarpkgs](/repositories/soarpkgs) is the official repository and is built into Soar, but any repository that publishes an index Soar can read works the same way.
 
-## Architecture
-
-```
-soarpkgs (github.com/pkgforge/soarpkgs)
-├── SBUILD recipes (500+ package definitions)
-├── GitHub Actions CI
-│   ├── Builds packages from SBUILD
-│   ├── Publishes to ghcr.io/pkgforge/*
-│   └── Generates metadata
-├── GitHub Releases
-│   ├── metadata-{arch}-linux.sdb.zstd (package metadata)
-│   └── Minisign signatures
-└── Soar fetches metadata → downloads packages from ghcr.io
-```
-
-## Package Distribution Flow
-
-1. Developer creates SBUILD → pushes to soarpkgs
-2. GitHub Actions validates and builds the package (multi-arch)
-3. Package is published to `ghcr.io/pkgforge/{name}:{version}`
-4. Metadata is generated and released as `.sdb.zstd` files
-5. Metadata is signed with minisign
-6. Soar downloads metadata → installs packages from ghcr.io
-
-## Metadata
-
-Metadata is published as a compressed SQLite database (`.sdb.zstd`) per architecture:
+## How soarpkgs gets to your machine
 
 ```
-soarpkgs/releases/.../metadata-{arch}-linux.sdb.zstd
+github.com/pkgforge/soarpkgs
+  packages/<name>/package.stav       recipe, reviewed in a pull request
+  packages/<name>/<version>.pin.stav URL + BLAKE3 + SHA-256, reviewed in the same pull request
+        |
+        |  soar recipe index, per architecture (no network, no build)
+        v
+  GitHub release
+    metadata-<arch>-linux.sdb.zstd   + .sig (minisign)
+        |
+        |  soar sync: verify the signature, load the index
+        v
+  soar install
+    download from the upstream URL, verify BLAKE3, install under your home
 ```
 
-Supported architectures: `x86_64-Linux`, `aarch64-Linux`, `riscv64-Linux`
+1. A contributor adds or changes a recipe and its pin, and opens a pull request.
+2. CI runs `soar recipe check`, then `soar recipe verify` on the changed packages, downloading each artifact and comparing it against the pin.
+3. After review and merge, the index is generated for each architecture, converted to SQLite, compressed, signed with minisign and published as a GitHub release, twice a week.
+4. Soar fetches the index for its architecture, checks the signature, and installs packages straight from the upstream URLs, checking each download against its BLAKE3 hash.
 
-## Security
+Packages are not mirrored. The bytes you download are the ones upstream published, and the hash says which ones those are.
 
-- All packages are built in CI with public logs
-- Checksums: BLAKE3 + SHA256
-- [GitHub Artifact Attestations](https://docs.github.com/en/actions/security-for-github-actions/using-artifact-attestations)
-- Minisign signatures
-- Build process meets [SLSA Build L2](https://slsa.dev/spec/v1.0/levels#build-l2)
+## Architectures
+
+| Architecture | Notes |
+|---|---|
+| `x86_64-linux` | Nearly every package |
+| `aarch64-linux` | Nearly every package |
+| `riscv64-linux` | Thinner, since fewer upstreams publish for it. [pkgforge/builds](/packaging/builds) fills some gaps. |
 
 ## Topics
 
-- [soarpkgs](/repositories/soarpkgs) — the main package repository
-- [Metadata](/repositories/metadata) — metadata specification and format
-- [Custom Repositories](/repositories/custom-repos) — adding third-party repos
+- [soarpkgs](/repositories/soarpkgs), the official repository
+- [Metadata](/repositories/metadata), the index format and where it is published
+- [Security](/repositories/security), what is verified and by whom
+- [Custom Repositories](/repositories/custom-repos), adding another repository or running your own

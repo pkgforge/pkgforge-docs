@@ -1,23 +1,24 @@
 # Package Request
 
-## Request a New Package
+## Request a new package
 
-1. Check if the package already exists: [pkgs.pkgforge.qaidvoid.dev](https://pkgs.pkgforge.qaidvoid.dev/)
-2. Open an issue: [github.com/pkgforge/soarpkgs/issues/new](https://github.com/pkgforge/soarpkgs/issues/new/choose)
+1. Check whether it already exists: [soarpkgs.qaidvoid.dev](https://soarpkgs.qaidvoid.dev), and search the [existing issues](https://github.com/pkgforge/soarpkgs/issues)
+2. Open a [package request](https://github.com/pkgforge/soarpkgs/issues/new/choose)
 
-Include in your request:
-- Package name and homepage
-- Why you want it added
-- Link to source code or releases
+The template asks for:
 
-## Add a Package Yourself
+- the command you would run after installing it
+- where it is released, with a link to the releases page
+- portability: whether it needs FUSE, and whether it works on musl distributions such as Alpine and non-FHS distributions such as NixOS
 
-See [Creating Packages](/contributing/creating-packages) for a step-by-step guide.
+The last one decides most requests. See the [requirements](/contributing/creating-packages#requirements).
 
-## Package Criteria
+## Add it yourself
 
-Packages should:
-- Have an active upstream project
-- Be open source (preferably)
-- Not duplicate existing packages
-- Have clear licensing
+Most packages are a short recipe and a pin generated for you. See [Creating Packages](/contributing/creating-packages).
+
+## What gets accepted
+
+- An active upstream, clear licensing, and no equivalent already in the repository. Open source is strongly preferred.
+- It runs on any recent distribution with nothing installed on the host first.
+- It is pinnable. A project that publishes a release artifact per architecture is a few lines. One that publishes nothing, or ships glibc-linked binaries only, has to be built in [pkgforge/builds](/packaging/builds) first, which is a larger ask and is why that repository stays small.

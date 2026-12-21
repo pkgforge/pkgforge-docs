@@ -1,74 +1,91 @@
 # FUSE
 
-FUSE (Filesystem in Userspace) allows non-root users to mount filesystems. Many portable packages (AppImage, FlatImage, RunImage, etc.) require FUSE to run.
+Most self-contained formats mount their own payload rather than unpacking it, and FUSE is what lets a normal user mount something. Whether you need anything installed for that depends on the runtime the package was built with.
 
-## Checking FUSE Support
+::: tip Most soarpkgs packages need nothing
+[onelfs](/formats/onelf) fall back from FUSE to namespaces to a private directory on their own. [AnyLinux AppImages](/formats/appimage#anylinux-appimages) ship a [uruntime](https://github.com/VHSgunzo/uruntime) with its own `squashfuse` and `dwarfs`, so it only calls `fusermount`. Where that is missing it retries under [user namespaces](/troubleshooting/namespaces), and where those are unavailable too it extracts into `TMPDIR`, runs, and cleans up. There is no `libfuse2` to install for these, and installing one changes nothing.
+:::
 
-```bash
-# Check if the FUSE device exists
-ls -l /dev/fuse
-# Should show: crw-rw-rw- 1 root root 10, 229 ...
+Traditional AppImages, built with `linuxdeploy` or similar, are the ones that need FUSE on the host, usually the older `libfuse2` that many distributions no longer install by default.
 
-# Check fusermount version
-fusermount --version
+## Common errors
+
+```
+fusermount: mount failed: Operation not permitted
 ```
 
-## Installation
+```
+Cannot mount AppImage, please check your FUSE setup
+```
 
-### Alpine Linux
+```
+dlopen(): error loading libfuse.so.2
+```
+
+## Checking support
 
 ```bash
-apk update
+ls -l /dev/fuse          # should show: crw-rw-rw- 1 root root 10, 229 ...
+fusermount3 --version
+```
+
+## Extract instead
+
+The fix that needs nothing installed:
+
+```bash
+# AppImage, NixAppImage
+./app.AppImage --appimage-extract-and-run
+APPIMAGE_EXTRACT_AND_RUN=1 ./app.AppImage
+
+# RunImage
+./app.runimage --runtime-extract-and-run
+RUNTIME_EXTRACT_AND_RUN=1 ./app.runimage
+
+# onelf: force the private directory rung
+ONELF_MODE=rundir ./app.onelf
+```
+
+Or unpack an AppImage once and run what comes out:
+
+```bash
+./app.AppImage --appimage-extract
+./squashfs-root/AppRun
+```
+
+## Install FUSE
+
+**Alpine**
+
+```bash
 apk add fuse fuse3
 ```
 
-### Arch Linux & Derivatives
+**Arch Linux and derivatives**
 
 ```bash
-pacman -Sy fuse2 fuse3
+sudo pacman -S fuse2 fuse3
 ```
 
-### Debian & Derivatives
+**Debian, Ubuntu and derivatives**
 
 ```bash
-sudo apt update
-sudo apt install fuse3
+sudo apt install fuse3 libfuse2
 ```
 
-## Running Without FUSE
+On Ubuntu 24.04 and newer the package is `libfuse2t64`.
 
-If you cannot install FUSE:
+**Fedora**
 
 ```bash
-# AppImage
-./package.appimage --appimage-extract-and-run
-# or
-export APPIMAGE_EXTRACT_AND_RUN=1
-./package.appimage
-
-# RunImage
-./package.runimage --runtime-extract-and-run
-# or
-export RUNTIME_EXTRACT_AND_RUN=1
-./package.runimage
+sudo dnf install fuse fuse-libs fuse3
 ```
-
-## Common Issues
 
 ### "fuse: device not found"
 
-Install FUSE as shown above, then reboot.
+The kernel module is not loaded. Load it with `sudo modprobe fuse`, or reboot after installing FUSE. In a container, pass `--device /dev/fuse` and the `SYS_ADMIN` capability, or extract instead.
 
-### "permission denied" on mount
+## See also
 
-Ensure you're in the `fuse` group:
-
-```bash
-sudo usermod -aG fuse $USER
-# Log out and back in
-```
-
-## See Also
-
-- [AppImage troubleshooting](https://docs.appimage.org/user-guide/troubleshooting/)
+- [AppImage troubleshooting](https://docs.appimage.org/user-guide/troubleshooting/fuse.html)
 - [Namespaces](/troubleshooting/namespaces)

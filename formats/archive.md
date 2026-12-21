@@ -1,62 +1,19 @@
 # Archive
 
-Self-extracting or compressed archives for portable distribution.
+A plain compressed archive, extracted rather than run as a single file. The [recipe](/packaging/recipe#install) says what to take out of it and where each file lands, so a tarball carrying a binary, a manual page and shell completions ends up integrated the same way a native package would be.
 
-**`pkg_type`: `archive`**
+An archive is a container rather than a format of its own. Whether the download is an archive, compressed, or plain is read from the file itself, and the package's type names what comes out of it. A tarball holding a static binary is a `static` package. An archive holding an AppImage or onelf is that.
 
-## Features
-
-- Simplest format — no runtime required
-- Universal support across all systems
-- No FUSE or namespace requirements
-- Supports multiple compression formats
-
-## Supported Formats
-
-`.7z`, `.bz`, `.bz2`, `.gz`, `.lz4`, `.lzma`, `.rar`, `.sz`, `.tar`, `.xz`, `.zst`, and combinations thereof. Also includes self-extracting formats like [alpix](https://github.com/QaidVoid/alpix) and [staticx](https://github.com/JonathonReinhart/staticx).
-
-## Build Profiles
-
-Packages are typically built with:
-
-- [wrappe](https://github.com/Systemcluster/wrappe) — if the upstream source is already portable
-- [sharun](https://github.com/VHSgunzo/sharun) + [wrappe](https://github.com/Systemcluster/wrappe)/[uruntime](https://github.com/VHSgunzo/uruntime) — if the upstream source needs to be made portable
-
-## Naming Convention
-
-Archive package names often include a build method suffix:
-
-| Suffix | Meaning |
-|---|---|
-| `*sharun*` | Packaged with [sharun](https://github.com/VHSgunzo/sharun) |
-| `*wrappe*` | Packaged with [wrappe](https://github.com/Systemcluster/wrappe) |
-| `*source*` | Built from source |
-| `*stable*` | Fetched from upstream prebuilt |
-| `*npm*` | Packaged from [npm](https://www.npmjs.com/) |
-| `*pypi*` | Packaged from [PyPI](https://pypi.org/) |
-
-## Example SBUILD
-
-```yaml
-#!/SBUILD
-_disabled: false
-
-pkg: "mytool"
-pkg_id: "github.com.user.mytool"
-pkg_type: "archive"
-ghcr_pkg: "user/mytool"
-description: "My tool (archive)"
-provides:
-  - "mytool"
-src_url:
-  - "https://github.com/user/mytool"
-x_exec:
-  host:
-    - "aarch64-linux"
-    - "x86_64-linux"
-  shell: "bash"
-  pkgver: |
-    curl -qfsSL "https://api.github.com/repos/user/mytool/releases/latest" | jq -r '.tag_name'
-  run: |
-    soar dl "https://github.com/user/mytool" --match "tar.gz" -o "./${PKG}" --yes
+```stav
+artifact "#{a}" {
+  arch  = a
+  asset = "ripgrep-#{self.version}-#{a}-unknown-linux-musl.tar.gz"
+  root  = "ripgrep-#{self.version}-#{a}-unknown-linux-musl"
+  install {
+    rg         = "bin/rg"
+    "doc/rg.1" = "share/man/man1/rg.1"
+  }
+}
 ```
+
+An archive that is not portable as published has to be made portable before it can be shipped, with [sharun](https://github.com/VHSgunzo/sharun), [wrappe](https://github.com/Systemcluster/wrappe) or [onelf](/formats/onelf). That is a build, so it happens in [pkgforge/builds](/packaging/builds) or [pkgforge-dev](https://github.com/pkgforge-dev) rather than in a recipe.

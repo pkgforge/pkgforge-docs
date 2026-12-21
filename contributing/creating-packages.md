@@ -1,82 +1,119 @@
 # Creating Packages
 
-This guide walks you through creating and submitting a PkgForge package.
+A package in [soarpkgs](https://github.com/pkgforge/soarpkgs) is a [recipe](/packaging/recipe) that says where upstream publishes its release, and a [pin](/packaging/pin) that records what that release resolved to. You write the first. `soar recipe` writes the second.
 
-## Prerequisites
+## Requirements
 
-- A Linux system (any distro)
-- Basic shell scripting knowledge
-- A GitHub account
+A package must run on any recent Linux distribution without the user installing anything first. That includes musl distributions such as Alpine and non-FHS distributions such as NixOS, not only glibc distributions like Ubuntu. A package that works on only some of them is not accepted.
 
-## Step 1: Choose a Format
+### Preferred formats
 
-Pick a [package format](/formats/) for your application. See each format's page for details on features and trade-offs.
+Use the first of these the project can provide:
 
-## Step 2: Write Your SBUILD
+1. A [static binary](/formats/static)
+2. A [onelf](/formats/onelf), when a static binary is not possible
+3. An [AppImage](/formats/appimage), when neither of the above is available
 
-Create a YAML file following the [SBUILD specification](/sbuild/specification):
+### Binaries
 
-```yaml
-#!/SBUILD
-_disabled: false
+Binaries must be statically linked. A binary that needs a shared library from the host is not accepted, even a common one such as glibc or OpenSSL.
 
-pkg: "myapp"
-pkg_id: "github.com.user.myapp"
-pkg_type: "appimage"
-ghcr_pkg: "user/myapp"
-app_id: "com.example.myapp"
-description: "My awesome application"
-homepage:
-  - "https://github.com/user/myapp"
-provides:
-  - "myapp"
-src_url:
-  - "https://github.com/user/myapp"
-x_exec:
-  host:
-    - "aarch64-linux"
-    - "x86_64-linux"
-  shell: "bash"
-  pkgver: |
-    curl -qfsSL "https://api.github.com/repos/user/myapp/releases/latest" | jq -r '.tag_name'
-  run: |
-    soar dl "https://github.com/user/myapp" --match "appimage" -o "./${PKG}" --yes
+```sh
+file ./tool    # should say "statically linked" or "static-pie linked"
+ldd ./tool     # should say "not a dynamic executable"
 ```
 
-Key things to remember:
-- Output files go to `${SBUILD_OUTDIR}` (which is the current directory)
-- The main binary must be named `${PKG}`
-- Use `${SBUILD_TMPDIR}` for intermediate files
+`soar recipe resolve` measures this too, and writes it into the pin as `abi = static`.
 
-## Step 3: Validate
+### AppImages, onelfs and other bundles
 
-```bash
-# Install sbuild and shellcheck
-soar install sbuild shellcheck
+The bundle must provide everything it needs, including its own loader and libraries. It may carry them or fetch them itself at runtime, as long as the user does not have to install anything on the host.
 
-# Validate your SBUILD
-sbuild lint ./myapp.yaml
+An AppImage must not depend on FUSE. Many systems do not have it, and it is often unavailable in containers, so it must still start when FUSE is missing. [AnyLinux AppImages](https://github.com/pkgforge-dev/Anylinux-AppImages) meet all of this.
+
+Check it on Alpine and NixOS before opening a pull request. Most glibc distributions work once those two do.
+
+```sh
+docker run --rm -it -v "$PWD:/pkg" alpine /pkg/app.AppImage --version
+docker run --rm -it -v "$PWD:/pkg" nixos/nix /pkg/app.AppImage --version
 ```
 
-## Step 4: Test Locally
+### Programs needed at runtime
 
-```bash
-# Run the build
-sbuild build ./myapp.yaml
+A package may call another program at runtime, such as Docker or `git`. It must still not need a *library* installed on the host. If the package cannot work without that program, say so in [`note`](/packaging/recipe#package-fields).
+
+### When upstream ships nothing usable
+
+If upstream publishes only glibc-linked binaries, only some architectures, or no releases at all, the package cannot be pinned directly. It may still be built in [pkgforge/builds](/packaging/builds), but that is a larger ask. Open a [request](/contributing/package-request) and explain the situation.
+
+## Steps
+
+### 1. Get the tools
+
+You need a nightly build of Soar, since `soar recipe` is not in a stable release yet:
+
+```sh
+curl -fsSL "https://github.com/pkgforge/soar/releases/download/nightly/soar-$(uname -m)-linux" -o ~/.local/bin/soar
+chmod +x ~/.local/bin/soar
 ```
 
-## Step 5: Submit
+Clone soarpkgs. The tree is mostly small text files with a long history, so a blobless clone is worth it:
 
-1. Fork [pkgforge/soarpkgs](https://github.com/pkgforge/soarpkgs)
-2. Add your SBUILD file under `packages/`
-3. Open a Pull Request
+```sh
+git clone --filter=blob:none https://github.com/pkgforge/soarpkgs
+cd soarpkgs
+```
 
-The maintainers will review, help fix any issues, and merge.
+Set `GITHUB_TOKEN` so resolving does not run into GitHub's anonymous rate limit.
 
-## Tips
+### 2. Add yourself as a maintainer
 
-- Browse [existing packages](https://github.com/pkgforge/soarpkgs/tree/main/packages) for reference
-- Check [pkgs.pkgforge.qaidvoid.dev](https://pkgs.pkgforge.qaidvoid.dev) to make sure the package doesn't already exist
-- Use `soar dl` for downloading release assets — it handles GitHub/GitLab URLs automatically
-- For multi-arch support, use `case "$(uname -m)"` in your `x_exec.run`
-- See [Examples](/sbuild/examples) for common patterns
+If this is your first package, add yourself to `maintainers.stav`:
+
+```stav
+maintainer yourname {
+  name   = "Your Name"
+  github = "YourGitHubName"
+}
+```
+
+### 3. Write the recipe
+
+For a project that publishes releases on GitHub, `soar recipe new` writes a starting point and pins the current release:
+
+```sh
+soar recipe new mytool owner/mytool -m yourname
+```
+
+Then read `packages/mytool/package.stav` and fix it up. Look at the [examples](/packaging/examples) and at [existing packages](https://github.com/pkgforge/soarpkgs/tree/main/packages) for something close to yours. Typically you will:
+
+- set `category` and `repology`
+- list the architectures upstream actually publishes for
+- install the binary into `bin/`, and its licence, manual pages and completions where they belong
+- add an `extra LICENSE` when the archive carries no licence
+
+For anything that is not a GitHub release, write `packages/mytool/package.stav` yourself.
+
+### 4. Pin and check it
+
+```sh
+soar recipe resolve mytool
+soar recipe check
+soar recipe verify mytool
+```
+
+`resolve` downloads every artifact and writes the pin. `check` is the gate CI runs. `verify` downloads the pinned artifacts again and checks that every install path is really in the archive.
+
+None of these run the program. Download the pinned artifact and run it on Alpine and NixOS, as shown under [requirements](#appimages-onelfs-and-other-bundles), before opening the pull request.
+
+### 5. Open a pull request
+
+Commit `package.stav` and the pin, plus `maintainers.stav` if you changed it, and open a [pull request](https://github.com/pkgforge/soarpkgs/compare). The usual commit message is `mytool: init`.
+
+CI runs `soar recipe check` on the whole tree and `soar recipe verify` on the packages you changed. A maintainer reviews the recipe and the pinned URLs, and will help fix anything that is off.
+
+## After merging
+
+You don't need to bump versions by hand. A scheduled job resolves every package daily and opens a pull request with the new pins. Change the recipe only when upstream changes how it publishes, such as renaming its assets.
+
+If a release breaks the package, open a [broken package issue](https://github.com/pkgforge/soarpkgs/issues/new/choose) or send a fix.

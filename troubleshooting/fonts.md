@@ -1,6 +1,6 @@
 # Fonts
 
-Portable packages don't include fonts to minimize size. They use fonts from your host system. If fonts are missing, you may see boxes instead of text (tofu), missing emojis, garbled non-Latin characters, or missing icons.
+Portable packages do not bundle fonts, to stay small. They use the fonts on your host. If fonts are missing, you may see boxes instead of text (tofu), missing emojis, garbled non-Latin characters, or missing icons.
 
 ## Checking Font Issues
 
